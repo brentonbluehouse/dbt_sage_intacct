@@ -1,21 +1,20 @@
-with general_ledger as (
+with general_ledger_by_period as (
     select *
-    from {{ ref('sage_intacct__general_ledger') }}
+    from {{ ref('sage_intacct__general_ledger_by_period') }}
+    where financial_statement_helper = 'balance_sheet'
+),
+
+final as (
+    select 
+        period_first_day as date,
+        account_no,
+        account_title,
+        category,
+        classification,
+        period_ending_amount as amount
+    from general_ledger_by_period
 )
 
 select 
-    entry_date,
-    account_no,
-    DATETIME_TRUNC(entry_date, month) as entry_month,
-    DATETIME_TRUNC(entry_date, year) as entry_year,
-    batch_key, -- ?? is this the offsetting id?
-    classification,
-    category,
-    sum(credit_amount) as creditamount,
-    sum(debit_amount) as debitamount,
-    sum(amount) as amount
-
-    from general_ledger
-
-    group by entry_date, account_no, batch_key, classification, category
-    order by DATETIME_TRUNC(entry_date, month)
+*
+from final
